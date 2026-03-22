@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Shopping Cart</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <h1>🛒 Smart Store</h1>
+</header>
+
+<!-- 🔍 SEARCH -->
+<section class="search">
+  <input type="text" id="searchBox" placeholder="Search products..." onkeyup="searchProducts()">
+</section>
+
+<!-- 🛍 PRODUCTS -->
+<section class="products" id="productList"></section>
+
+<!-- 🛒 CART -->
+<section class="cart">
+  <h2>Cart</h2>
+  <ul id="cartItems"></ul>
+  <h3>Total: ₹<span id="total">0</span></h3>
+</section>
+
+<!-- 🚚 SHIPPING -->
+<section class="shipping">
+  <h2>Shipping Details</h2>
+  <input id="name" placeholder="Full Name">
+  <input id="address" placeholder="Address">
+  <input id="phoneno" placeholder="Contact Number">
+</section>
+
+<!-- 💳 PAYMENT -->
+<section class="payment">
+  <h2>Payment</h2>
+  <select id="paymentMethod">
+    <option>UPI</option>
+    <option>Card</option>
+    <option>Cash on Delivery</option>
+  </select>
+  <button onclick="checkout()">Place Order</button>
+</section>
+
+<script>
+// 🧠 PRODUCT DATABASE
+let products = [
+  {name:"Shoes", price:1000, img:"Shoes.jpg"},
+  {name:"Bag", price:500, img:"Bag.jpg"},
+  {name:"Watch", price:1500, img:"Watch.jpg"},
+  {name:"Headphones", price:2000, img:"Headphones.jpg"},
+  {name:"T-Shirt", price:800, img:"TShirt.jpg"},
+  {name:"Laptop", price:50000, img:"Laptop.jpg"}
+];
+
+let cart = [];
+
+// 🔄 RENDER PRODUCTS
+function renderProducts(list = products) {
+  let container = document.getElementById("productList");
+  container.innerHTML = "";
+
+  list.forEach(p => {
+    container.innerHTML += `
+      <div class="card">
+        <img src="${p.img}">
+        <h3>${p.name}</h3>
+        <p>₹${p.price}</p>
+        <button onclick="addToCart('${p.name}',${p.price})">Add</button>
+      </div>
+    `;
+  });
+}
+
+// 🔍 SEARCH
+function searchProducts() {
+  let query = document.getElementById("searchBox").value.toLowerCase();
+
+  let filtered = products.filter(p =>
+    p.name.toLowerCase().includes(query)
+  );
+
+  renderProducts(filtered);
+}
+
+// ➕ ADD TO CART
+function addToCart(name, price) {
+  let item = cart.find(p => p.name === name);
+
+  if(item) item.quantity++;
+  else cart.push({name, price, quantity:1});
+
+  renderCart();
+}
+
+// ❌ REMOVE
+function removeItem(index) {
+  cart.splice(index,1);
+  renderCart();
+}
+
+// 🛒 RENDER CART
+function renderCart() {
+  let list = document.getElementById("cartItems");
+  list.innerHTML = "";
+  let total = 0;
+
+  cart.forEach((item,i)=>{
+    total += item.price * item.quantity;
+    list.innerHTML += `
+      <li>
+        ${item.name} (x${item.quantity}) - ₹${item.price*item.quantity}
+        <button onclick="removeItem(${i})">❌</button>
+      </li>`;
+  });
+
+  document.getElementById("total").innerText = total;
+}
+
+// 🚀 CHECKOUT
+function checkout() {
+  let name = document.getElementById("name").value;
+  let address = document.getElementById("address").value;
+  let payment = document.getElementById("paymentMethod").value;
+
+  fetch("http://localhost:8080/checkout", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({cart,name,address,payment})
+  })
+  .then(res=>res.text())
+  .then(data=>alert(data));
+}
+
+// INIT
+renderProducts();
+</script>
+
+</body>
+</html>
